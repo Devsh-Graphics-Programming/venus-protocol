@@ -63,6 +63,15 @@ renderer_base_headers = [
   'renderer_types.h',
 ]
 
+printer_base_headers = [
+  'printer.h',
+  'printer_cs.h',
+  'printer_defines.h',
+  'printer_dump.h',
+  'printer_handles.h',
+  'printer_types.h',
+]
+
 command_headers = [
   'buffer',
   'buffer_view',
@@ -117,6 +126,18 @@ foreach basename : command_headers
   vn_protocol_renderer_outputs += 'vn_protocol_renderer_' + basename + '.h'
 endforeach
 
+vn_template_printer_files = []
+vn_protocol_printer_outputs = []
+foreach basename : printer_base_headers
+  vn_template_printer_files += files('templates/' + basename)
+  vn_protocol_printer_outputs += 'vn_protocol_' + basename
+endforeach
+
+vn_template_printer_files += files('templates/printer_commands.h')
+foreach basename : command_headers
+  vn_protocol_printer_outputs += 'vn_protocol_printer_' + basename + '.h'
+endforeach
+
 vn_protocol_driver = custom_target(
   'vn_protocol_driver',
   input: ['vn_protocol.py'],
@@ -155,4 +176,24 @@ vn_protocol_renderer = custom_target(
   build_by_default: true,
 )
 
+vn_protocol_printer = custom_target(
+  'vn_protocol_printer',
+  input: ['vn_protocol.py'],
+  output: vn_protocol_printer_outputs,
+  command: [
+    py, '@INPUT0@', '--mode', 'printer',
+    '--outdir', meson.current_build_dir(),
+    '--banner', vn_template_banner.full_path(),
+  ],
+  depends: vn_template_banner,
+  depend_files: [
+    vn_script_files,
+    vn_xml_files,
+    vn_template_common_files,
+    vn_template_printer_files,
+  ],
+  build_by_default: true,
+)
+
 subdir('tests')
+subdir('printer')

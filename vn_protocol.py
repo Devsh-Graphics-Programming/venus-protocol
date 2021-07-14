@@ -91,6 +91,7 @@ VK_XML_EXTENSION_LIST = [
 class Gen:
     MODE_DRIVER = 0,
     MODE_RENDERER = 1,
+    MODE_PRINTER = 2,
 
     PRIMITIVE_TYPES = {
         'float': 4,
@@ -240,6 +241,9 @@ class Gen:
 
     def is_renderer(self):
         return self.mode == self.MODE_RENDERER
+
+    def is_printer(self):
+        return self.mode == self.MODE_PRINTER
 
     def is_serializable(self, var):
         if isinstance(var, VkType):
@@ -1271,7 +1275,7 @@ class GenDispatches:
 
 def get_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--mode', choices=['driver', 'renderer'],
+    parser.add_argument('--mode', choices=['driver', 'renderer', 'printer'],
                         help='What to generate',
                         default='driver')
     parser.add_argument('--outdir', help='Where to write the files.',
@@ -1336,6 +1340,7 @@ def main():
     mode = {
         "driver": Gen.MODE_DRIVER,
         "renderer": Gen.MODE_RENDERER,
+        "printer": Gen.MODE_PRINTER,
     }[args.mode]
     gen = Gen(mode, api)
 
@@ -1357,6 +1362,14 @@ def main():
             (GenTypes,      args.mode + '_types.h'),
             (GenHandles,    args.mode + '_handles.h'),
             (GenDispatches, args.mode + '_dispatches.h'),
+        ]
+    elif gen.is_printer():
+        base_headers = [
+            (GenCS,         args.mode + '_cs.h'),
+            (GenDefines,    args.mode + '_defines.h'),
+            (GenTypes,      args.mode + '_types.h'),
+            (GenHandles,    args.mode + '_handles.h'),
+            (GenDispatches, args.mode + '_dump.h'),
         ]
     else:
         assert False
