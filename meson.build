@@ -122,7 +122,8 @@ vn_protocol_driver = custom_target(
   input: ['vn_protocol.py'],
   output: vn_protocol_driver_outputs,
   command: [
-    py, '@INPUT0@', '--outdir', meson.current_build_dir(),
+    py, '@INPUT0@', '--mode', 'driver',
+    '--outdir', meson.current_build_dir(),
     '--banner', vn_template_banner.full_path(),
   ],
   depends: vn_template_banner,
@@ -140,8 +141,9 @@ vn_protocol_renderer = custom_target(
   input: ['vn_protocol.py'],
   output: vn_protocol_renderer_outputs,
   command: [
-    py, '@INPUT0@', '--outdir', meson.current_build_dir(),
-    '--banner', vn_template_banner.full_path(), '--renderer',
+    py, '@INPUT0@', '--mode', 'renderer',
+    '--outdir', meson.current_build_dir(),
+    '--banner', vn_template_banner.full_path(),
   ],
   depends: vn_template_banner,
   depend_files: [
