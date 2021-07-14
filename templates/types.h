@@ -124,7 +124,7 @@ vn_decode_${ty.name}_temp(struct vn_cs_decoder *dec, ${ty.name} *val)
 {
 % if ty.category in [ty.DEFAULT, ty.BASETYPE, ty.ENUM]:
 ${scalar.vn_decode_scalar_body(ty)}\
-% elif ty.category == ty.HANDLE and not GEN.is_driver:
+% elif ty.category == ty.HANDLE and not GEN.is_driver():
 ${handle.vn_decode_handle_body(ty, '_temp')}\
 % elif ty.category == ty.UNION:
 ${union.vn_decode_union_body(ty, '_temp')}\
@@ -202,11 +202,11 @@ ${chain.vn_decode_chain_body(ty, '_partial_temp')}\
 static inline void
 vn_replace_${ty.name}_handle(${ty.name} *val)
 {
-% if ty.category == ty.HANDLE and not GEN.is_driver:
+% if ty.category == ty.HANDLE and not GEN.is_driver():
 ${handle.vn_replace_handle_handle_body(ty)}\
-% elif ty.category == ty.STRUCT and not ty.s_type and not GEN.is_driver:
+% elif ty.category == ty.STRUCT and not ty.s_type and not GEN.is_driver():
 ${struct.vn_replace_struct_handle_body(ty)}\
-% elif ty.category == ty.STRUCT and ty.s_type and not GEN.is_driver:
+% elif ty.category == ty.STRUCT and ty.s_type and not GEN.is_driver():
 ${chain.vn_replace_chain_handle_body(ty)}\
 % else:
 <% assert(False) %>

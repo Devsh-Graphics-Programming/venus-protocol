@@ -6,7 +6,7 @@
 <%def name="vn_custom_size_t()">\
 /* size_t */
 
-% if GEN.is_driver:
+% if GEN.is_driver():
 static inline size_t
 vn_sizeof_size_t(const size_t *val)
 {
@@ -29,7 +29,7 @@ vn_decode_size_t(struct vn_cs_decoder *dec, size_t *val)
     *val = tmp;
 }
 
-% if GEN.is_driver:
+% if GEN.is_driver():
 static inline size_t
 vn_sizeof_size_t_array(const size_t *val, uint32_t count)
 {
@@ -63,7 +63,7 @@ vn_decode_size_t_array(struct vn_cs_decoder *dec, size_t *val, uint32_t count)
 <%def name="vn_custom_blob()">\
 /* opaque blob */
 
-% if GEN.is_driver:
+% if GEN.is_driver():
 static inline size_t
 vn_sizeof_blob_array(const void *val, size_t size)
 {
@@ -87,7 +87,7 @@ vn_decode_blob_array(struct vn_cs_decoder *dec, void *val, size_t size)
 <%def name="vn_custom_array_size()">\
 /* array size (uint64_t) */
 
-% if GEN.is_driver:
+% if GEN.is_driver():
 static inline size_t
 vn_sizeof_array_size(uint64_t size)
 {
@@ -123,7 +123,7 @@ vn_peek_array_size(struct vn_cs_decoder *dec)
 
 /* non-array pointer */
 
-% if GEN.is_driver:
+% if GEN.is_driver():
 static inline size_t
 vn_sizeof_simple_pointer(const void *val)
 {

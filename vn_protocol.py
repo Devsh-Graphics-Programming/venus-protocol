@@ -89,6 +89,9 @@ VK_XML_EXTENSION_LIST = [
 ]
 
 class Gen:
+    MODE_DRIVER = 0,
+    MODE_RENDERER = 1,
+
     PRIMITIVE_TYPES = {
         'float': 4,
         'double': 8,
@@ -106,8 +109,8 @@ class Gen:
         'VkPipelineExecutableStatisticValueKHR': 2,
     }
 
-    def __init__(self, is_driver, api):
-        self.is_driver = is_driver
+    def __init__(self, mode, api):
+        self.mode = mode
 
         self.api = copy.deepcopy(api)
         self._fixup_api()
@@ -137,13 +140,13 @@ class Gen:
                     var.ty.base.typedef.base.attrs['need_array'] = True
 
             if 'var_in' in var.attrs:
-                if self.is_driver:
+                if self.is_driver():
                     var.ty.set_attribute('need_encode', True)
                 else:
                     var.ty.set_attribute('need_decode', True)
 
             if 'var_out' in var.attrs:
-                if self.is_driver:
+                if self.is_driver():
                     var.ty.set_attribute('need_partial', True)
                     var.ty.set_attribute('need_decode', True)
                 else:
@@ -156,7 +159,7 @@ class Gen:
                 if ty.ret.ty.base.typedef:
                     ty.ret.ty.base.typedef.base.attrs['need_array'] = True
 
-            if self.is_driver:
+            if self.is_driver():
                 var.ty.set_attribute('need_decode', True)
             else:
                 var.ty.set_attribute('need_encode', True)
@@ -231,6 +234,12 @@ class Gen:
                 self.supported_types[ty.category] = []
             if ty not in self.supported_types[ty.category]:
                 self.supported_types[ty.category].append(ty)
+
+    def is_driver(self):
+        return self.mode == self.MODE_DRIVER
+
+    def is_renderer(self):
+        return self.mode == self.MODE_RENDERER
 
     def is_serializable(self, var):
         if isinstance(var, VkType):
@@ -711,7 +720,7 @@ class Gen:
         info = self.VariableInfo(ty, var, prefix, validity)
         if not self.is_serializable(var):
             assert(var.maybe_null())
-            if self.is_driver:
+            if self.is_driver():
                 info.func_stmt = 'assert(false)'
             else:
                 info.func_stmt = 'vn_cs_decoder_set_fatal(dec)'
@@ -751,7 +760,7 @@ class Gen:
         if var.ty.base.category == ty.HANDLE:
             if validity == info.VALID:
                 # automatic handle lookup
-                if not self.is_driver:
+                if not self.is_driver():
                     func_name += '_lookup'
             elif alloc_storage and var.ty.base.dispatchable:
                 func_name += '_temp'
@@ -1327,7 +1336,7 @@ def main():
     gen = Gen(not args.renderer, api)
     generators = get_generators(gen)
 
-    if gen.is_driver:
+    if gen.is_driver():
         variant = 'driver'
         base_headers = [
             (GenCS,         variant + '_cs.h'),
