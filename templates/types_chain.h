@@ -5,6 +5,41 @@
 
 <%namespace name="struct" file="/types_struct.h"/>
 
+<%def name="vn_print_chain_pnext(ty, variant='')">\
+static inline void
+vn_print_${ty.name}_pnext${variant}(struct vn_cs_printer *printer, const char *key, const void *val)
+{
+<%
+    next_types, skipped_types = GEN.get_chain(ty)
+%>\
+% if next_types:
+    const VkBaseInStructure *pnext = val;
+
+    while (pnext) {
+        switch ((int32_t)pnext->sType) {
+%   for next_ty in next_types:
+        case ${next_ty.s_type}:
+            vn_print_VkStructureType(printer, "sType", &pnext->sType);
+            vn_print_${ty.name}_pnext${variant}(printer, "pNext", pnext->pNext);
+            vn_print_${next_ty.name}_self${variant}(printer, key, (const ${next_ty.name} *)pnext);
+            break;
+%   endfor
+%   for skipped_ty in skipped_types:
+        case ${skipped_ty.s_type}:
+%   endfor
+        default:
+            /* ignore unknown/unsupported struct */
+            break;
+        }
+        pnext = pnext->pNext;
+    }
+
+% else:
+    /* no known/supported struct */
+% endif
+}
+</%def>
+
 <%def name="vn_sizeof_chain_pnext(ty, variant='')">\
 static inline size_t
 vn_sizeof_${ty.name}_pnext${variant}(const void *val)
@@ -169,6 +204,14 @@ vn_decode_${ty.name}_pnext${variant}_temp(struct vn_cs_decoder *dec)
 }
 </%def>
 
+<%def name="vn_print_chain_self(ty, variant='')">\
+static inline void
+vn_print_${ty.name}_self${variant}(struct vn_cs_printer *printer, const char *key, const ${ty.name} *val)
+{
+${struct.vn_print_struct_body(ty, '_self' + variant)}\
+}
+</%def>
+
 <%def name="vn_sizeof_chain_self(ty, variant='')">\
 static inline size_t
 vn_sizeof_${ty.name}_self${variant}(const ${ty.name} *val)
@@ -199,6 +242,14 @@ vn_replace_${ty.name}_handle_self(${ty.name} *val)
 {
 ${struct.vn_replace_struct_handle_body(ty, '_self')}\
 }
+</%def>
+
+<%def name="vn_print_chain_body(ty, variant='')">\
+    vn_print_push(printer, key);
+    vn_print_VkStructureType(printer, "sType", &val->sType);
+    vn_print_${ty.name}_pnext(printer, "pNext", val->pNext);
+    vn_print_${ty.name}_self(printer, key, val);
+    vn_print_pop(printer);
 </%def>
 
 <%def name="vn_sizeof_chain_body(ty, variant='')">\

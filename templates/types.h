@@ -29,6 +29,33 @@ struct ${ty.name}${" chain" if ty.s_type else ""}\
 % endif
 </%def>
 
+<%def name="vn_print_type(ty)">\
+static inline void
+vn_print_${ty.name}(struct vn_cs_printer *printer, const char *key, const ${ty.name} *val)
+{
+% if ty.category in [ty.DEFAULT, ty.BASETYPE, ty.ENUM]:
+${scalar.vn_print_scalar_body(ty)}\
+% elif ty.category == ty.HANDLE:
+${handle.vn_print_handle_body(ty)}\
+% elif ty.category == ty.UNION:
+${union.vn_print_union_body(ty)}\
+% elif ty.category == ty.STRUCT and not ty.s_type:
+${struct.vn_print_struct_body(ty)}\
+% elif ty.category == ty.STRUCT and ty.s_type:
+${chain.vn_print_chain_body(ty)}\
+% else:
+<% assert(False) %>
+% endif
+}
+</%def>
+
+<%def name="vn_print_type_helpers(ty, variant='')">\
+% if ty.category == ty.STRUCT and ty.s_type:
+${chain.vn_print_chain_pnext(ty, variant)}
+${chain.vn_print_chain_self(ty, variant)}
+% endif
+</%def>
+
 <%def name="vn_sizeof_type(ty)">\
 static inline size_t
 vn_sizeof_${ty.name}(const ${ty.name} *val)

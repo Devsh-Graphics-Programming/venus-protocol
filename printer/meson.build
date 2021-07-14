@@ -12,4 +12,5 @@ vn_protocol_printer = executable(
    vn_protocol_renderer],
   include_directories: ['../include',
                         '../include/vulkan'],
+  c_args: ['-D_GNU_SOURCE'],
 )

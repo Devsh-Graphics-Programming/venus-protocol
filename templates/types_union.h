@@ -40,6 +40,9 @@ vn_encode_${ty.name}_tag(struct vn_cs_encoder *enc, const ${ty.name} *val, uint3
 }
 </%def>
 
+<%def name="vn_print_union_body(ty, variant='')">\
+</%def>
+
 <%def name="vn_sizeof_union_body(ty, variant='')">\
 <% tag = GEN.UNION_DEFAULT_TAGS[ty.name] %>\
     return vn_sizeof_${ty.name}_tag(val, ${tag});

@@ -3,6 +3,36 @@
  * SPDX-License-Identifier: MIT
  */
 
+<%def name="vn_custom_print_size_t()">\
+/* size_t */
+
+static inline void
+vn_print_size_t(struct vn_cs_printer *printer, const char *key, const size_t *val)
+{
+    vn_print_uint64_t(printer, key, &(uint64_t){ *val });
+}
+
+static inline void
+vn_print_size_t_array(struct vn_cs_printer *printer, const char *key, const size_t *val, uint32_t count)
+{
+    if (sizeof(size_t) == sizeof(uint64_t)) {
+        vn_print_uint64_t_array(printer, key, (const uint64_t *)val, count);
+    } else {
+        vn_print(printer, key, "{ ... }");
+    }
+}
+</%def>
+
+<%def name="vn_custom_print_blob()">\
+/* opaque blob */
+
+static inline void
+vn_print_blob_array(struct vn_cs_printer *printer, const char *key, const void *val, size_t size)
+{
+    vn_print(printer, key, "{ ... }");
+}
+</%def>
+
 <%def name="vn_custom_size_t()">\
 /* size_t */
 

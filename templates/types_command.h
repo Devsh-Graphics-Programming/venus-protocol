@@ -3,6 +3,18 @@
  * SPDX-License-Identifier: MIT
  */
 
+<%def name="vn_print_command(ty)">\
+static inline void vn_print_${ty.name}(struct vn_cs_printer *printer, uint32_t flags, size_t offset, const struct vn_command_${ty.name} *args)
+{
+    vn_print_val(printer, "CS offset", &offset, sizeof(offset));
+    vn_print_push(printer, "${ty.name}");
+% for var in ty.variables:
+    ${GEN.print_command_arg(ty, var, 'args->')}
+% endfor
+    vn_print_pop(printer);
+}
+</%def>
+
 <%def name="vn_sizeof_command(ty)">\
 static inline size_t vn_sizeof_${ty.name}(${ty.c_func_params()})
 {

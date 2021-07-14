@@ -3,6 +3,24 @@
  * SPDX-License-Identifier: MIT
  */
 
+<%def name="vn_print_scalar_array(ty)">\
+static inline void
+vn_print_${ty.name}_array(struct vn_cs_printer *printer, const char *key, const ${ty.name} *val, uint32_t count)
+{
+% if ty.category == ty.DEFAULT:
+    vn_print(printer, key, "{ ... }");
+% elif ty.category == ty.BASETYPE:
+    vn_print_${ty.typedef.name}_array(printer, key, val, count);
+% elif ty.category == ty.ENUM and ty.enums.bitwidth == 32:
+    vn_print_int32_t_array(printer, key, (const int32_t *)val, count);
+% elif ty.category == ty.ENUM and ty.enums.bitwidth == 64:
+    vn_print_uint64_t_array(printer, key, (const uint64_t *)val, count);
+% else:
+<% assert(False) %>
+% endif
+}
+</%def>
+
 <%def name="vn_sizeof_scalar_array(ty)">\
 static inline size_t
 vn_sizeof_${ty.name}_array(const ${ty.name} *val, uint32_t count)
@@ -77,6 +95,21 @@ vn_decode_${ty.name}_array(struct vn_cs_decoder *dec, ${ty.name} *val, uint32_t 
 <% assert(False) %>
 % endif
 }
+</%def>
+
+<%def name="vn_print_scalar_body(ty)">\
+% if ty.category == ty.DEFAULT:
+<% ty_size = GEN.PRIMITIVE_TYPES[ty.name] %>\
+    vn_print_val(printer, key, val, sizeof(*val));
+% elif ty.category == ty.BASETYPE:
+    vn_print_${ty.typedef.name}(printer, key, val);
+% elif ty.category == ty.ENUM and ty.enums.bitwidth == 32:
+    assert(sizeof(*val) == sizeof(int32_t));
+    vn_print_int32_t(printer, key, (const int32_t *)val);
+% elif ty.category == ty.ENUM and ty.enums.bitwidth == 64:
+    assert(sizeof(*val) == sizeof(uint64_t));
+    vn_print_uint64_t(printer, key, (const uint64_t *)val);
+% endif
 </%def>
 
 <%def name="vn_sizeof_scalar_body(ty)">\

@@ -18,6 +18,11 @@ vn_decode_${ty.name}_lookup(struct vn_cs_decoder *dec, ${ty.name} *val)
 }
 </%def>
 
+<%def name="vn_print_handle_body(ty)">\
+    const uint64_t id = vn_cs_handle_load_id((const void **)val, ${ty.attrs['c_objtype']});
+    vn_print_uint64_t(printer, key, &id);
+</%def>
+
 <%def name="vn_sizeof_handle_body(ty)">\
     return sizeof(uint64_t);
 </%def>

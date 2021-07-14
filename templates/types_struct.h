@@ -3,6 +3,16 @@
  * SPDX-License-Identifier: MIT
  */
 
+<%def name="vn_print_struct_body(ty, variant='')">\
+<% skip_vars = 2 if '_self' in variant and ty.s_type else 0 %>\
+% if skip_vars:
+    /* skip val->{${','.join([var.name for var in ty.variables[:skip_vars]])}} */
+% endif
+% for var in ty.variables[skip_vars:]:
+    ${GEN.print_struct_member(ty, var, 'val->', '_partial' in variant)}
+% endfor
+</%def>
+
 <%def name="vn_sizeof_struct_body(ty, variant='')">\
 <% skip_vars = 2 if '_self' in variant and ty.s_type else 0 %>\
     size_t size = 0;

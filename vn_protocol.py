@@ -545,6 +545,37 @@ class Gen:
 
             return code_enter_loops + code_body + code_leave_loops
 
+    def _print_variable(self, info):
+        if info.validity == info.INVALID:
+            if info.var.ty.is_pointer():
+                return 'vn_print_pointer(printer, "%s", %s); /* out */' % (
+                        info.var.name, info._var_name())
+            else:
+                return '/* skip %s */' % info._var_name()
+
+        code = ''
+        if info.var.ty.is_pointer() and info.will_handle_array_size():
+            code += 'if (%s) {\n    ' % info._var_name()
+            code += '    %s\n    ' % info.code(2).strip()
+            code += '} else {\n    '
+            code += '    vn_print_array_size(0);\n    '
+            code += '}'
+        elif info.var.ty.is_pointer() and info.need_bracket():
+            code += 'if (%s) {\n    ' % info._var_name()
+            code += '    %s\n    ' % info.code(2).strip()
+            code += '} else {\n    '
+            code += '    vn_print_pointer(printer, "%s", NULL);\n    ' % (info.var.name)
+            code += '}'
+        elif info.var.ty.is_pointer():
+            code += 'if (%s)\n    ' % info._var_name()
+            code += '    %s\n    ' % info.code(2).strip()
+            code += 'else\n    '
+            code += '    vn_print_pointer(printer, "%s", NULL);' % (info.var.name)
+        else:
+            code += info.code(1).strip()
+
+        return code
+
     def _sizeof_variable(self, info, dst):
         if info.validity == info.INVALID:
             if info.var.ty.is_pointer():
@@ -651,6 +682,25 @@ class Gen:
             code += info.code(1).strip()
 
         return code
+
+    def _print_variable_info(self, ty, var, prefix, validity):
+        info = self.VariableInfo(ty, var, prefix, validity)
+        if not self.is_serializable(var):
+            assert(var.maybe_null())
+            info.func_stmt = 'vn_print_pointer(printer, "%s", %s)' % (var.name, info.func_args(False))
+            return info
+
+        # nothing to print
+        if validity == info.INVALID:
+            return info
+
+        func_name = 'vn_print_' + info.func_stem
+        if validity == info.PARTIAL and var.ty.base.category == ty.STRUCT:
+            func_name = 'vn_print_pointer'
+
+        info.func_stmt = '%s(printer, "%s", %s)' % (func_name, var.name, info.func_args(False))
+
+        return info
 
     def _sizeof_variable_info(self, ty, var, prefix, validity, dst):
         info = self.VariableInfo(ty, var, prefix, validity)
@@ -799,6 +849,11 @@ class Gen:
                 validity = self.VariableInfo.INVALID
         return validity
 
+    def print_struct_member(self, ty, var, prefix, struct_is_partial):
+        validity = self._get_variable_validity(ty, var, not struct_is_partial)
+        info = self._print_variable_info(ty, var, prefix, validity)
+        return self._print_variable(info)
+
     def sizeof_struct_member(self, ty, var, prefix, struct_is_partial, dst):
         validity = self._get_variable_validity(ty, var, not struct_is_partial)
         info = self._sizeof_variable_info(ty, var, prefix, validity, dst)
@@ -818,6 +873,11 @@ class Gen:
         validity = self._get_variable_validity(ty, var, True)
         info = self._replace_variable_handle_info(ty, var, prefix, validity)
         return self._replace_variable_handle(info)
+
+    def print_command_arg(self, ty, var, prefix):
+        validity = self._get_variable_validity(ty, var, 'var_in' in var.attrs)
+        info = self._print_variable_info(ty, var, prefix, validity)
+        return self._print_variable(info)
 
     def sizeof_command_arg(self, ty, var, prefix, dst):
         validity = self._get_variable_validity(ty, var, 'var_in' in var.attrs)
