@@ -20,6 +20,7 @@ VN_PROTOCOL_VK_XML = VN_PROTOCOL_DIR.joinpath('xmls/vk.xml')
 VN_PROTOCOL_PRIVATE_XMLS = [
     VN_PROTOCOL_DIR.joinpath('xmls/VK_EXT_command_serialization.xml'),
     VN_PROTOCOL_DIR.joinpath('xmls/VK_MESA_venus_protocol.xml'),
+    VN_PROTOCOL_DIR.joinpath('xmls/venus_protocol_metadata.xml'),
 ]
 
 # this is bumped whenever a backward-incompatible change is made
@@ -395,6 +396,16 @@ class Gen:
 
         return stmt
 
+    def get_type_metadata_inline_statement(self, ty, indent_level):
+        if not self.is_driver:
+            return None
+
+        indent = '    ' * indent_level
+        stmt = ''
+        for line in ty.metadata_inlines:
+            stmt += '%s%s\n' % (indent, line)
+        return stmt.strip()
+
     class LoopInfo:
         """Information needed to generate loops to access a variable."""
 
@@ -715,16 +726,20 @@ class Gen:
             else:
                 return '%s/* skip %s */' % (indent, info._var_name())
 
+        condition = info._var_name()
+        if info.var.metadata_ignore is not None:
+            condition += ' && !(%s)' % info.var.metadata_ignore
+
         stmts = []
         if info.var.is_dynamic_array():
-            stmts.append('if (%s) {' % info._var_name())
+            stmts.append('if (%s) {' % condition)
             stmts.append('    %s' % info.code(indent_level + 1).strip())
             stmts.append('} else {')
             stmts.append('    %s += vn_sizeof_array_size(0);' % dst)
             stmts.append('}')
         elif info.var.ty.is_pointer():
             stmts.append('%s += vn_sizeof_simple_pointer(%s);' % (dst, info._var_name()))
-            stmts.append('if (%s)' % info._var_name())
+            stmts.append('if (%s)' % condition)
             stmts.append('    %s' % info.code(indent_level + 1).strip())
         else:
             stmts.append(info.code(indent_level).strip())
@@ -746,15 +761,21 @@ class Gen:
             else:
                 return '%s/* skip %s */' % (indent, info._var_name())
 
+        condition1 = info._var_name()
+        condition2 = info._var_name()
+        if info.var.metadata_ignore is not None:
+            condition1 += ' && !(%s)' % info.var.metadata_ignore
+            condition2 = '%s ? NULL : %s' % (info.var.metadata_ignore, info._var_name())
+
         stmts = []
         if info.var.is_dynamic_array():
-            stmts.append('if (%s) {' % info._var_name())
+            stmts.append('if (%s) {' % condition1)
             stmts.append('    %s' % info.code(indent_level + 1).strip())
             stmts.append('} else {')
             stmts.append('    vn_encode_array_size(enc, 0);')
             stmts.append('}')
         elif info.var.ty.is_pointer():
-            stmts.append('if (vn_encode_simple_pointer(enc, %s))' % info._var_name())
+            stmts.append('if (vn_encode_simple_pointer(enc, %s))' % condition2)
             stmts.append('    %s' % info.code(indent_level + 1).strip())
         else:
             stmts.append(info.code(indent_level).strip())
@@ -898,7 +919,15 @@ class Gen:
         if validity == info.WA1:
             stmt = '/* WA1: %s */(void)0;' % stmt
 
-        info.statements.append(stmt)
+        if var.metadata_ignore is None:
+            info.statements.append(stmt)
+        elif not var.ty.is_pointer():
+            stmts = []
+            stmts.append('if (%s)' % var.metadata_ignore)
+            stmts.append('    vn_encode_stub_%s(enc);' % info.var.ty.base.name)
+            stmts.append('else')
+            stmts.append('    %s' % stmt)
+            info.statements.extend(stmts)
 
         return info
 

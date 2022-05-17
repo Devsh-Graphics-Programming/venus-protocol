@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<registry>
+    <comment>
+Copyright 2022 Google LLC
+
+SPDX-License-Identifier: Apache-2.0 OR MIT
+    </comment>
+
+    <comment>
+This file is an auxiliary to the registry vk.xml file. It provides below
+information to help generate venus protocol headers:
+- custom statement code lines for complex condition preparation
+- rules to ignore certain struct members (multiple "ignore" for OR relation)
+    </comment>
+
+    <types>
+        <type category="struct" name="VkImageCreateInfo" metadata="">
+            <metadata_inline>/* Just an example for multiple inline support */</metadata_inline>
+            <metadata_inline>const bool is_exclusive = val->sharingMode == VK_SHARING_MODE_EXCLUSIVE;</metadata_inline>
+            <member>
+                <name>queueFamilyIndexCount</name>
+                <metadata_ignore>is_exclusive</metadata_ignore>
+            </member>
+            <member>
+                <name>pQueueFamilyIndices</name>
+                <metadata_ignore>is_exclusive</metadata_ignore>
+            </member>
+        </type>
+    </types>
+    <types>
+        <type category="struct" name="VkBufferCreateInfo" metadata="">
+            <member>
+                <name>queueFamilyIndexCount</name>
+                <metadata_ignore>val->sharingMode == VK_SHARING_MODE_EXCLUSIVE</metadata_ignore>
+            </member>
+            <member>
+                <name>pQueueFamilyIndices</name>
+                <metadata_ignore>val->sharingMode == VK_SHARING_MODE_EXCLUSIVE</metadata_ignore>
+            </member>
+        </type>
+    </types>
+    <types>
+        <type category="struct" name="VkPhysicalDeviceImageDrmFormatModifierInfoEXT" metadata="">
+            <member>
+                <name>queueFamilyIndexCount</name>
+                <metadata_ignore>val->sharingMode == VK_SHARING_MODE_EXCLUSIVE</metadata_ignore>
+            </member>
+            <member>
+                <name>pQueueFamilyIndices</name>
+                <metadata_ignore>val->sharingMode == VK_SHARING_MODE_EXCLUSIVE</metadata_ignore>
+            </member>
+        </type>
+    </types>
+</registry>

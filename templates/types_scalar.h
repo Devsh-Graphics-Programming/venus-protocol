@@ -112,6 +112,17 @@ vn_decode_${ty.name}_array(struct vn_cs_decoder *dec, ${ty.name} *val, uint32_t 
 % endif
 </%def>
 
+<%def name="vn_encode_stub_scalar_body(ty)">\
+% if ty.category == ty.DEFAULT:
+<% ty_size = GEN.PRIMITIVE_TYPES[ty.name] %>\
+%   if ty_size >= 4:
+    vn_encode(enc, ${ty_size}, &stub, sizeof(stub));
+%   else:
+    vn_encode(enc, 4, &stub, sizeof(stub));
+%   endif
+% endif
+</%def>
+
 <%def name="vn_decode_scalar_body(ty)">\
 % if ty.category == ty.DEFAULT:
 <% ty_size = GEN.PRIMITIVE_TYPES[ty.name] %>\

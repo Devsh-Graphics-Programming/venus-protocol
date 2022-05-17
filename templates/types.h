@@ -76,6 +76,19 @@ ${chain.vn_encode_chain_body(ty)}\
 <% assert False %>
 % endif
 }
+% if ty.might_ignore and GEN.is_driver:
+
+static inline void
+vn_encode_stub_${ty.name}(struct vn_cs_encoder *enc)
+{
+    const ${ty.name} stub = {0};
+% if ty.category == ty.DEFAULT:
+${scalar.vn_encode_stub_scalar_body(ty)}\
+% else:
+<% assert False %>
+% endif
+}
+% endif
 </%def>
 
 <%def name="vn_encode_type_helpers(ty, variant='')">\
