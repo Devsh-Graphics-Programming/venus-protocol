@@ -4,8 +4,14 @@
  */
 
 <%def name="vn_sizeof_struct_body(ty, variant='')">\
-<% skip_vars = 2 if '_self' in variant and ty.s_type else 0 %>\
+<%
+    skip_vars = 2 if '_self' in variant and ty.s_type else 0
+    inline_stmt = GEN.get_type_metadata_inline_statement(ty, 1)
+%>\
     size_t size = 0;
+% if inline_stmt:
+    ${inline_stmt}
+% endif
 % if skip_vars:
     /* skip val->{${','.join([var.name for var in ty.variables[:skip_vars]])}} */
 % endif
@@ -16,7 +22,13 @@
 </%def>
 
 <%def name="vn_encode_struct_body(ty, variant='')">\
-<% skip_vars = 2 if '_self' in variant and ty.s_type else 0 %>\
+<%
+    skip_vars = 2 if '_self' in variant and ty.s_type else 0
+    inline_stmt = GEN.get_type_metadata_inline_statement(ty, 1)
+%>\
+% if inline_stmt:
+    ${inline_stmt}
+% endif
 % if skip_vars:
     /* skip val->{${','.join([var.name for var in ty.variables[:skip_vars]])}} */
 % endif

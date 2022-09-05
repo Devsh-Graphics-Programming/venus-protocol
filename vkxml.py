@@ -102,6 +102,7 @@ class VkVariable:
         self.ty = ty
         self.name = name
         self.attrs = attrs
+        self.metadata_ignore = None
 
     def can_validate(self):
         if 'noautovalidity' in self.attrs and \
@@ -196,6 +197,10 @@ class VkType:
 
         # for DERIVED
         self.decor = None
+
+        # for STRUCT (optional)
+        self.metadata_inlines = []
+        self.might_ignore = False
 
     def init(self, name, category):
         assert name and self.name is None
@@ -500,6 +505,22 @@ class VkType:
             ty.attrs['returnedonly'] = True
 
     @staticmethod
+    def _parse_type_struct_metadata(ty, type_elem, type_table):
+        metadata_inlines = [line_elem.text for line_elem in type_elem.iterfind('metadata_inline')]
+
+        for member_elem in type_elem.iterfind('member'):
+            var_name = member_elem.find('name').text
+            metadata_ignore = member_elem.find('metadata_ignore').text
+            for var in ty.variables:
+                if var.name != var_name:
+                    continue
+                if metadata_ignore is not None:
+                    var.metadata_ignore = metadata_ignore
+                    var.ty.might_ignore = True
+
+        ty.metadata_inlines = metadata_inlines
+
+    @staticmethod
     def _parse_type_union(ty, type_elem, type_table):
         VkType._parse_type_struct(ty, type_elem, type_table)
 
@@ -558,6 +579,12 @@ class VkType:
             name = type_elem.find('name').text
 
         ty = VkType._get_type(name, type_table)
+
+        if 'metadata' in type_elem.attrib:
+            assert ty.name is not None and ty.category == VkType.STRUCT
+            VkType._parse_type_struct_metadata(ty, type_elem, type_table)
+            return
+
         ty.init(name, category)
         if parse_func:
             parse_func(ty, type_elem, type_table)
