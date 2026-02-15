@@ -288,6 +288,11 @@ class VkType:
                 cases.append((s, var))
         return cases
 
+    def might_contain_handle(self):
+        return (self.category == VkType.HANDLE or
+                self.category == VkType.STRUCT or
+                self.is_valid_union())
+
     def find_variables(self, len_name):
         names = len_name.split('->')
 
@@ -538,6 +543,38 @@ class VkType:
         ty.requires = requires_ty
 
     @staticmethod
+    def _sort_struct_members(members):
+        """Ensures dynamic array length is reordered before the array.
+
+        VkHostAddressRangeEXT and VkHostAddressRangeConstEXT have placed size
+        member after address. With this helper, the dynamic array size can be
+        validated properly.
+        """
+        sorted_members = []
+        for var in members:
+            # skip reordered len_var
+            if var in sorted_members:
+                continue
+            if 'len_names' not in var.attrs:
+                sorted_members.append(var)
+                continue
+            for len_name in var.attrs['len_names']:
+                # consider nested dynamic array
+                len_name = len_name.split('[')[0]
+                len_var_found = False
+                for sorted_var in sorted_members:
+                    if sorted_var.name == len_name:
+                        len_var_found = True
+                        break
+                if not len_var_found:
+                   for len_var in members:
+                       if len_var.name == len_name:
+                           sorted_members.append(len_var)
+                           break
+            sorted_members.append(var)
+        return sorted_members
+
+    @staticmethod
     def _parse_type_struct(ty, type_elem, type_table):
         members = []
         for member_elem in type_elem.iterfind('member'):
@@ -563,7 +600,7 @@ class VkType:
         returnedonly = type_elem.attrib.get(
                 'returnedonly', 'false') != 'false'
 
-        ty.variables = members
+        ty.variables = VkType._sort_struct_members(members)
         ty.s_type = s_type
         ty._struct_extends = struct_extends
         if returnedonly:
@@ -574,7 +611,26 @@ class VkType:
         VkType._parse_type_struct(ty, type_elem, type_table)
 
     @staticmethod
-    def _parse_type_funcpointer(ty, type_elem, type_table):
+    def _parse_command_decls(ty, elem, type_table):
+        params = []
+        ret_ty = None
+        for child in elem:
+            if child.tag == 'proto':
+                c_decl = VkType._get_inner_text(child)
+                decl = VkDecl.from_c(c_decl)
+                ret_ty = VkType._get_type(decl, type_table)
+                if ret_ty.name == 'void':
+                    ret_ty = None
+            elif child.tag == 'param':
+                var = VkType._parse_variable(child, type_table)
+                params.append(var)
+
+        ty.variables = params
+        if ret_ty:
+            ty.ret = VkVariable(ret_ty, 'ret')
+
+    @staticmethod
+    def _parse_legacy_funcpointer(ty, type_elem, type_table):
         c_decls = VkType._get_inner_text(type_elem).splitlines()
 
         # clean up the first line to abuse VkDecl
@@ -603,6 +659,13 @@ class VkType:
             ty.ret = VkVariable(ret_ty, 'ret')
 
     @staticmethod
+    def _parse_type_funcpointer(ty, type_elem, type_table):
+        if type_elem.find('proto') is None:
+            VkType._parse_legacy_funcpointer(ty, type_elem, type_table)
+        else:
+            VkType._parse_command_decls(ty, type_elem, type_table)
+
+    @staticmethod
     def parse_type(type_elem, type_table):
         """Parse <type> into a VkType."""
         if 'alias' in type_elem.attrib:
@@ -624,8 +687,11 @@ class VkType:
 
         if 'name' in type_elem.attrib:
             name = type_elem.attrib['name']
-        else:
+        elif type_elem.find('name') is not None:
             name = type_elem.find('name').text
+        else:
+            assert type_elem.attrib['category'] == 'funcpointer'
+            name = type_elem.find('proto').find('name').text
 
         if name in TYPE_BLOCK_LIST:
             return
@@ -642,29 +708,11 @@ class VkType:
             VkType._parse_alias(command_elem, type_table)
             return
 
-        name = None
-        params = []
-        ret_ty = None
-        errorcodes = []
-        for child in command_elem:
-            if child.tag == 'proto':
-                c_decl = VkType._get_inner_text(child)
-                decl = VkDecl.from_c(c_decl)
-                name = decl.name
-                ret_ty = VkType._get_type(decl, type_table)
-                if ret_ty.name == 'void':
-                    ret_ty = None
-            elif child.tag == 'param':
-                var = VkType._parse_variable(child, type_table)
-                params.append(var)
-
-        assert name == command_elem.find('proto').find('name').text
-
+        name = command_elem.find('proto').find('name').text
         ty = VkType._get_type(name, type_table)
         ty.init(name, ty.COMMAND)
-        ty.variables = params
-        if ret_ty:
-            ty.ret = VkVariable(ret_ty, 'ret')
+
+        VkType._parse_command_decls(ty, command_elem, type_table)
 
         if 'errorcodes' in command_elem.attrib:
             errorcodes = command_elem.attrib['errorcodes'].split(',')

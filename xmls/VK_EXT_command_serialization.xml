@@ -418,6 +418,17 @@ virtualization or remoting, and are not exposed to applications.
         <enum value="238"   name="VK_COMMAND_TYPE_vkImportFenceFdKHR_EXT"/>
         <enum value="239"   name="VK_COMMAND_TYPE_vkGetFenceFdKHR_EXT"/>
 
+        <comment>VK_EXT_descriptor_heap</comment>
+        <enum value="337"   name="VK_COMMAND_TYPE_vkWriteSamplerDescriptorsEXT_EXT"/>
+        <enum value="338"   name="VK_COMMAND_TYPE_vkWriteResourceDescriptorsEXT_EXT"/>
+        <enum value="339"   name="VK_COMMAND_TYPE_vkCmdBindSamplerHeapEXT_EXT"/>
+        <enum value="340"   name="VK_COMMAND_TYPE_vkCmdBindResourceHeapEXT_EXT"/>
+        <enum value="341"   name="VK_COMMAND_TYPE_vkCmdPushDataEXT_EXT"/>
+        <enum value="342"   name="VK_COMMAND_TYPE_vkGetImageOpaqueCaptureDataEXT_EXT"/>
+        <enum value="343"   name="VK_COMMAND_TYPE_vkGetPhysicalDeviceDescriptorSizeEXT_EXT"/>
+        <enum value="344"   name="VK_COMMAND_TYPE_vkRegisterCustomBorderColorEXT_EXT"/>
+        <enum value="345"   name="VK_COMMAND_TYPE_vkUnregisterCustomBorderColorEXT_EXT"/>
+
         <comment>VK_EXT_sample_locations</comment>
         <enum value="283"   name="VK_COMMAND_TYPE_vkCmdSetSampleLocationsEXT_EXT"/>
         <enum value="284"   name="VK_COMMAND_TYPE_vkGetPhysicalDeviceMultisamplePropertiesEXT_EXT"/>
@@ -544,6 +555,8 @@ virtualization or remoting, and are not exposed to applications.
         <enum value="253"   name="VK_COMMAND_TYPE_vkWaitRingSeqnoMESA_EXT"/>
         <enum value="297"   name="VK_COMMAND_TYPE_vkCopyImageToMemoryMESA_EXT"/>
         <enum value="298"   name="VK_COMMAND_TYPE_vkCopyMemoryToImageMESA_EXT"/>
+        <enum value="335"   name="VK_COMMAND_TYPE_vkWriteSamplerDescriptorMESA_EXT"/>
+        <enum value="336"   name="VK_COMMAND_TYPE_vkWriteResourceDescriptorMESA_EXT"/>
     </enums>
 
     <enums name="VkCommandFlagBitsEXT" type="bitmask">
@@ -551,7 +564,7 @@ virtualization or remoting, and are not exposed to applications.
     </enums>
 
     <extensions>
-        <extension name="VK_EXT_command_serialization" number="384" type="instance" author="EXT" contact="Chia-I Wu @olvaffe1, Yiwei Zhang @zhangyiwei" supported="vulkan">
+        <extension name="VK_EXT_command_serialization" number="384" type="instance" author="EXT" contact="Chia-I Wu @olvaffe1, Yiwei Zhang @zzyiwei" supported="vulkan">
             <require>
                 <enum value="1"                                             name="VK_EXT_COMMAND_SERIALIZATION_SPEC_VERSION"/>
                 <enum value="&quot;VK_EXT_command_serialization&quot;"      name="VK_EXT_COMMAND_SERIALIZATION_EXTENSION_NAME"/>

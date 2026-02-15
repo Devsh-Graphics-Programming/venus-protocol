@@ -166,6 +166,7 @@ VK_XML_EXTENSION_LIST = [
     'VK_EXT_depth_clip_control',
     'VK_EXT_depth_clip_enable',
     'VK_EXT_depth_range_unrestricted',
+    'VK_EXT_descriptor_heap',
     'VK_EXT_dynamic_rendering_unused_attachments',
     'VK_EXT_extended_dynamic_state3',
     'VK_EXT_external_memory_acquire_unmodified',
@@ -256,6 +257,10 @@ class Gen:
         'vkBuildAccelerationStructuresKHR',
         'vkCopyAccelerationStructureToMemoryKHR',
         'vkCopyMemoryToAccelerationStructureKHR',
+        # vkWriteSamplerDescriptorMESA and vkWriteResourceDescriptorMESA are
+        # used instead of adding complicated var_in_out support.
+        'vkWriteSamplerDescriptorsEXT',
+        'vkWriteResourceDescriptorsEXT',
     ]
 
     IGNORABLE_LIST = [
@@ -368,6 +373,13 @@ class Gen:
                         if v and 'var_out' in v.attrs:
                             v.attrs['var_in'] = var
                             v.attrs['var_out'] = var
+
+                # vkRegisterCustomBorderColorEXT::pIndex is in/out
+                if ty.name == 'vkRegisterCustomBorderColorEXT':
+                    for var in ty.variables:
+                        if var.name == 'pIndex':
+                            var.attrs['var_in'] = True
+
             elif ty.category == ty.HANDLE:
                 objtype = 'VK_OBJECT_TYPE_' + self.reg.upper_name(ty.name[2:])
                 ty.attrs['c_objtype'] = objtype
@@ -1014,9 +1026,9 @@ class Gen:
 
     def _replace_variable_handle(self, info, indent_level):
         indent = '    ' * indent_level
-        if info.validity != info.VALID or \
-                info.var.ty.base.category not in [VkType.HANDLE, VkType.STRUCT] or \
-                not self.is_serializable(info.var):
+        if (info.validity != info.VALID or
+            not info.var.ty.base.might_contain_handle() or
+            not self.is_serializable(info.var)):
             return '%s/* skip %s */' % (indent, info._var_name())
 
         stmts = []
@@ -1189,11 +1201,14 @@ class Gen:
         info = self.VariableInfo(ty, var, prefix, validity)
 
         # nothing to replace
-        might_contain_handle = [ty.HANDLE, ty.STRUCT]
         if (validity != info.VALID or
-            var.ty.base.category not in might_contain_handle or
+            not var.ty.base.might_contain_handle() or
             not self.is_serializable(var)):
             return info
+
+        # for passing selector as a second func arg
+        if 'selector' in var.attrs:
+            info.selector = var.attrs['selector']
 
         stmt = 'vn_replace_%s_handle(%s);' % (info.func_stem,
                 info.func_args(True))
@@ -1235,10 +1250,10 @@ class Gen:
         info = self._decode_variable_info(ty, var, prefix, validity, alloc_storage)
         return self._decode_variable(ty, info, indent_level).strip()
 
-    def replace_struct_member_handle(self, ty, var, prefix):
+    def replace_struct_member_handle(self, ty, var, prefix, indent_level=1):
         validity = self._get_variable_validity(ty, var, True)
         info = self._replace_variable_handle_info(ty, var, prefix, validity)
-        return self._replace_variable_handle(info, 1).strip()
+        return self._replace_variable_handle(info, indent_level).strip()
 
     def sizeof_command_arg(self, ty, var, prefix, dst):
         validity = self._get_variable_validity(ty, var, 'var_in' in var.attrs)
@@ -1577,6 +1592,13 @@ class GenStructsAndCommands:
             'CopyAccelerationStructure',
             'CopyMemoryToAccelerationStructure',
             'WriteAccelerationStructure',
+        ],
+        'descriptor_heap': [
+            'WriteResourceDescriptor',
+            'WriteSamplerDescriptor',
+            'GetImageOpaqueCaptureData',
+            'RegisterCustomBorderColor',
+            'UnregisterCustomBorderColor',
         ],
     }
 
